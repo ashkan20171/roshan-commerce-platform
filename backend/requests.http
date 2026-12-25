@@ -1,0 +1,70 @@
+@baseUrl = https://localhost:7041
+
+### Health
+GET {{baseUrl}}/health
+
+### Product catalog
+GET {{baseUrl}}/api/products?page=1&pageSize=24&sort=popular
+
+### Register a customer
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "کاربر روشن",
+  "email": "customer@example.com",
+  "password": "ChangeThisPassword123!"
+}
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "ChangeThisPassword123!"
+}
+
+### Get my orders (paste JWT from login response)
+@token = paste-access-token-here
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+
+### Create order (requires a registered customer and available product IDs)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "recipientName": "کاربر روشن",
+  "phoneNumber": "09121234567",
+  "shippingAddress": "تهران، خیابان نمونه، پلاک ۱۰",
+  "items": [
+    { "productId": 1, "quantity": 1 }
+  ]
+}
+
+
+### Admin: register shipment tracking details
+PATCH {{baseUrl}}/api/admin/orders/{{orderId}}/shipment
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "provider": "Carrier name",
+  "trackingNumber": "TRACKING-CODE"
+}
+
+### Admin: mark a shipment as delivered
+PATCH {{baseUrl}}/api/admin/orders/{{orderId}}/delivered
+Authorization: Bearer {{adminToken}}
+
+### Customer: list own orders including tracking information
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{customerToken}}
+
+
+### Customer: initiate payment (provider intentionally unconfigured until selected)
+POST {{baseUrl}}/api/payments/orders/{{orderId}}/session
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: {{paymentIdempotencyKey}}

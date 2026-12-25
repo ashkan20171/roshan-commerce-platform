@@ -1,0 +1,10 @@
+/node_modules
+/dist
+/.angular
+/backend/**/bin
+/backend/**/obj
+/backend/.vs
+*.user
+*.suo
+
+/backend/src/Roshan.Store.Api/wwwroot/uploads/

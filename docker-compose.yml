@@ -1,0 +1,59 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    ports:
+      - "1433:1433"
+    volumes:
+      - roshan_sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/1433'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 25s
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/src/Roshan.Store.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Hosting__BehindHttpsProxy: "true"
+      ConnectionStrings__RoshanDb: "Server=sqlserver,1433;Database=RoshanStoreDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True;MultipleActiveResultSets=true"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Jwt__Issuer: Roshan.Store.Api
+      Jwt__Audience: Roshan.Store.Angular
+      ROSHAN_ADMIN_EMAIL: ${ROSHAN_ADMIN_EMAIL:?Set ROSHAN_ADMIN_EMAIL in .env}
+      ROSHAN_ADMIN_PASSWORD: ${ROSHAN_ADMIN_PASSWORD:?Set ROSHAN_ADMIN_PASSWORD in .env}
+      Cors__Origins__0: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      AI__BaseUrl: ${AI_BASE_URL:-https://api.openai.com/v1/}
+      AI__Model: ${AI_MODEL:-gpt-4o-mini}
+      AI__EmbeddingModel: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}
+      AI__ApiKey: ${AI_API_KEY:-}
+      AI__Limits__MaxGenerativeRequestsPerUserPerDay: ${AI_USER_DAILY_LIMIT:-25}
+      AI__Limits__MaxGenerativeRequestsPerDay: ${AI_GLOBAL_DAILY_LIMIT:-1000}
+      AI__Limits__EstimatedDailyBudgetUsd: ${AI_DAILY_BUDGET_USD:-5}
+      AI__CostPer1KInputTokensUsd: ${AI_INPUT_COST_PER_1K_USD:-0.00015}
+      AI__CostPer1KOutputTokensUsd: ${AI_OUTPUT_COST_PER_1K_USD:-0.0006}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    expose:
+      - "8080"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  roshan_sql_data:
